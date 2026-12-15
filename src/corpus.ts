@@ -306,7 +306,7 @@ export const CHAPTERS: Chapter[] = [
     cards: ['p-me', 'p-mission', 'p-now', 'm-0', 'm-2', 'p-open'],
     answer: [
       { b: 'A Gen AI engineer in Bengaluru' }, ' ', { cite: 'p-me' }, ' who makes LLMs grounded, measurable and actually useful in production ', { cite: 'p-mission' },
-      '. Right now: Software Engineer Intern at Lifetrenz ', { cite: 'p-now' }, `. ${METRICS[0].value} original repos on GitHub `, { cite: 'm-0' },
+      '. Right now: Applied AI Engineer at Lifetrenz ', { cite: 'p-now' }, `. ${METRICS[0].value} original repos on GitHub `, { cite: 'm-0' },
       ', and 2,200+ Infosys.com pages made accessible along the way ', { cite: 'm-2' }, '. Open to Gen AI / AI Engineer roles ', { cite: 'p-open' }, '.',
     ],
   },
@@ -342,7 +342,7 @@ export const CHAPTERS: Chapter[] = [
     kinds: ['role'],
     cards: JOURNEY.map((_, i) => role(i)),
     answer: [
-      { b: 'Now a Software Engineer Intern at Lifetrenz' }, ' ', { cite: role(0) }, ', after a Gen AI internship at Dr. Reddy’s Foundation ', { cite: role(1) },
+      { b: 'Now an Applied AI Engineer at Lifetrenz' }, ' ', { cite: role(0) }, ', after a Gen AI internship at Dr. Reddy’s Foundation ', { cite: role(1) },
       '. Before that he made Infosys.com accessible to screen-reader users at NeoSOFT ', { cite: role(2) }, ', trained as a Java full-stack developer with Capgemini ', { cite: role(3) },
       ', interned in Python and data analysis ', { cite: role(4) }, ', and graduated in Data Science Engineering ', { cite: role(5) }, '.',
     ],
