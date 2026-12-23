@@ -8,7 +8,7 @@ import { Hero } from './components/Hero';
 import { Loader } from './components/Loader';
 import { Nav } from './components/Nav';
 import { Palette } from './components/Palette';
-import { openRecruiter, startsInRecruiter, useRecruiter, useStudy } from './route';
+import { askedInUrl, openRecruiter, startsInOverlay, useRecruiter, useStudy } from './route';
 
 // Case studies load when the first one opens.
 const CaseStudy = lazy(() => import('./components/Study').then((m) => ({ default: m.CaseStudy })));
@@ -21,7 +21,7 @@ const seenIntro = () => {
 export default function App() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light');
   const [tee, setTee] = useState(() => document.documentElement.dataset.tee || 'crimson');
-  const [loading, setLoading] = useState(() => !seenIntro() && !reducedMotion() && !startsInRecruiter());
+  const [loading, setLoading] = useState(() => !seenIntro() && !reducedMotion() && !startsInOverlay() && !askedInUrl());
   const [ready, setReady] = useState(false);
   const [palette, setPalette] = useState(false);
   const [toast, setToast] = useState('');

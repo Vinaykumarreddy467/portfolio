@@ -15,6 +15,7 @@ Live: https://vinaykumarreddyportfolio.vercel.app
 - **Case studies.** Every project opens as a case study (a side panel, a sheet on phones) with its own link, `#p/<id>`: the request path drawn as a diagram from data, with dots running the path; the design decisions and why; what was measured. The Redis one fires 120 requests at a simulated limiter and the first 429 lands at #101.
 - **One-minute view.** `?for=recruiter`, or “1-min view” in the nav: who, three projects with one number each, experience, stack, résumé and email, and it prints on one page. It also matches a pasted job description, requirement by requirement, against the facts on the site, in the browser: evidence with links, or an honest gap. Nothing pasted leaves the page.
 - **The search, graded.** Under the corpus, 68 test questions ([`src/golden.ts`](src/golden.ts)) run against the search in the visitor's browser and report hit rate, recall@6, MRR and honest misses, with every question listed. The same run gates CI: a change that lowers the scores fails the build.
+- **Readable by machines.** The site is an MCP server at `/api/mcp` (search, projects, experience, contact and the search scorecard, read-only, each result with its source), and the build publishes `/llms.txt`, `/corpus.json`, a sitemap, and an HTML file per address with its own title, description and JSON-LD. Links: `/p/<project>` opens a case study, `/for/recruiter` the one-minute view, `/?q=…` asks a question.
 - **References and the ⌘K palette.** Sources link to their GitHub repositories; the palette jumps to any question and can dye the tee too.
 - **Footer.** The back view walks off behind the footer name.
 - **Light and dark themes**, remembered per visitor. The first visit follows the OS setting.
@@ -46,14 +47,14 @@ Everything (profile, photos and tee colours, projects, journey, metrics, certifi
 
 ## The AI answers
 
-Set `GROQ_API_KEY` in the Vercel project's environment variables (a free key from console.groq.com) and redeploy. `GROQ_MODEL` is optional and overrides the default open-weight model. Without the key the site works as before, retrieval only. The private phone number in `data.ts` is never part of the corpus, so it cannot reach the model; a test checks this.
+Set `GROQ_API_KEY` in the Vercel project's environment variables (a free key from console.groq.com) and redeploy. `GROQ_MODEL` is optional and overrides the default open-weight model. Without the key the site works as before, retrieval only. There is no phone number anywhere in the site’s data, so none can reach the model, the bundle or the published files; a test checks this.
 
 ## Run
 
 ```bash
 npm install
 npm run dev      # http://localhost:3000
-npm test         # corpus checks, answer parser, retrieval evals
+npm test         # corpus, answer parser, retrieval evals, matcher, MCP server, privacy
 npm run build    # type-check + production build to dist/
 ```
 

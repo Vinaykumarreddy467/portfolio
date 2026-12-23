@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/p/:id", "destination": "/p/:id/index.html" },
+    { "source": "/for/recruiter", "destination": "/for/recruiter/index.html" }
+  ],
+  "headers": [
+    { "source": "/(llms.txt|corpus.json)", "headers": [{ "key": "access-control-allow-origin", "value": "*" }, { "key": "cache-control", "value": "public, max-age=3600" }] }
+  ]
+}

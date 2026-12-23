@@ -3,6 +3,9 @@
 
 const GH = 'https://github.com/Vinaykumarreddy467';
 
+/** Where the site lives. Links that leave the page (llms.txt, the MCP server, structured data) start here. */
+export const SITE = 'https://vinaykumarreddyportfolio.vercel.app';
+
 export const PROFILE = {
   name: 'Vinay Kumar Reddy Molakathala',
   short: 'Vinay Kumar Reddy',
@@ -13,7 +16,6 @@ export const PROFILE = {
   timezone: 'Asia/Kolkata',
   mission: 'Make LLMs grounded, measurable, and actually useful in production.',
   email: 'vinaykumarreddy467@gmail.com',
-  phone: '+91 94936 99458',
   github: GH,
   linkedin: 'https://www.linkedin.com/in/molakathala-vinay-kumar-reddy/',
   linkedinPosts: 'https://www.linkedin.com/in/molakathala-vinay-kumar-reddy/recent-activity/all/',

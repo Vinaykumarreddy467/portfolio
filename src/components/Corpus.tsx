@@ -6,9 +6,10 @@ import {
 import { askModel, parseAnswer } from '../ask';
 import { PROFILE, SOURCES, pose, sourceIndex } from '../data';
 import { reducedMotion, useClock } from '../hooks';
+import { Connect } from './Connect';
 import { Evals } from './Evals';
 import { ArrowUpRight } from './ui';
-import { openStudy } from '../route';
+import { askedInUrl, openStudy, setAskedInUrl } from '../route';
 
 type View = {
   key: string;
@@ -61,6 +62,7 @@ function useAsked() {
   const [asked, setAsked] = useState<View | null>(null);
   const seq = useRef(0);
   const ask = useCallback((q: string) => {
+    setAskedInUrl(q);
     const v = askView(q);
     const mine = ++seq.current;
     if (!v.cards.length) return setAsked(v);
@@ -72,7 +74,7 @@ function useAsked() {
       setAsked(p && r ? { ...v, answer: p.segs, ai: { ms: r.ms, kept: p.kept, total: p.total, sources: p.sources } } : { ...v });
     });
   }, []);
-  const clear = useCallback(() => { seq.current += 1; setAsked(null); }, []);
+  const clear = useCallback(() => { seq.current += 1; setAsked(null); setAskedInUrl(null); }, []);
   return [asked, ask, clear] as const;
 }
 
@@ -138,6 +140,7 @@ export function Corpus({ tee, onCopy }: { tee: string; onCopy: () => void }) {
       </header>
       {wide ? <Stage {...act} /> : <Steps {...act} />}
       <Evals />
+      <Connect />
       {open && <Inspector c={open} onClose={() => setOpen(null)} {...act} />}
     </section>
   );
@@ -179,8 +182,18 @@ function Stage(act: Actions) {
     return () => { removeEventListener('scroll', on); ro.disconnect(); st?.removeEventListener('scroll', bump, true); cancelAnimationFrame(raf); };
   }, []);
 
+  // A question in the address (?q=…) is asked on arrival. Read before the effect below clears it.
+  const [arrived] = useState(askedInUrl);
+
   // Scrolling to another question drops the visitor's own.
   useEffect(() => { clearAsked(); setDraft(null); }, [ci, clearAsked]);
+
+  useEffect(() => {
+    if (!arrived) return;
+    document.getElementById(`q-${CHAPTERS[0].id}`)?.scrollIntoView({ behavior: 'instant' });
+    const t = setTimeout(() => { setDraft(arrived); askIt(arrived); }, 120);
+    return () => clearTimeout(t);
+  }, [arrived, askIt]);
 
   const view = useMemo(() => asked ?? chapterView(CHAPTERS[ci]), [asked, ci]);
   const { typed, phase, words } = usePlay(view);
@@ -650,6 +663,11 @@ function Steps(act: Actions) {
     setZoom(null);
     input.current?.blur();
   };
+  // A question in the address (?q=…) is asked on arrival.
+  useEffect(() => {
+    const q = askedInUrl();
+    if (q) { setDraft(q); askIt(q); }
+  }, [askIt]);
   useEffect(() => {
     if (asked) requestAnimationFrame(() => askBox.current?.scrollIntoView({ block: 'start', behavior: smooth() }));
   }, [asked]);
