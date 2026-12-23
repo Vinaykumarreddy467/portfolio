@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type RefObject } from 'react';
 import { ABILITIES, PROFILE, TEES } from '../data';
-import { finePointer, reducedMotion, useClock } from '../hooks';
+import { finePointer, lightweight, reducedMotion, useClock, whenIdle } from '../hooks';
 import type { Fig3D } from './Figure3D';
 import { Figure, preloadTee, useTurntable } from './Turntable';
 import { Arrow, Cite } from './ui';
@@ -153,7 +153,16 @@ export function Hero({ tee, onTee, onCopy, ready }: Props) {
   const [pin] = useState(pinnable);
   const [mode, setMode] = useState<'2d' | '3d'>('2d');
   const [failed, setFailed] = useState(false);
-  const use3d = want3d && !failed;
+  // The 3D model is about 2 MB with three.js: it loads once the page is idle, or straight away
+  // when he is touched. On a connection that asked to save data, only a touch loads it.
+  const [go3d, setGo3d] = useState(false);
+  useEffect(() => {
+    if (!want3d) return;
+    const c = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (c?.saveData) return;
+    return whenIdle(() => setGo3d(true), lightweight() ? 4000 : 1500);
+  }, [want3d]);
+  const use3d = want3d && !failed && go3d;
   // with 3D coming, hold the intro spin until the model is up, so he only spins once
   const tt = useTurntable({
     ctl, dial: ring, readDeg, readLabel,
@@ -271,7 +280,7 @@ export function Hero({ tee, onTee, onCopy, ready }: Props) {
       </div>
 
       <div className="stage">
-        <div className={`fig-box${mode === '3d' ? ' is-3d' : ''}`} ref={fig}>
+        <div className={`fig-box${mode === '3d' ? ' is-3d' : ''}`} ref={fig} onPointerDownCapture={() => want3d && setGo3d(true)}>
           <Figure tee={tee} facing={tt.facing} />
           {use3d && (
             <Suspense fallback={null}>

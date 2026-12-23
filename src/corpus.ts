@@ -3,7 +3,8 @@
 // character-trigram vectors, fused with RRF) and runs in the browser. Answers to the guided questions
 // are written by hand from the same facts. Free questions get retrieval here; ask.ts adds a model on top.
 
-import { ARCHIVE, JOURNEY, LOOP, METRICS, PROFILE, PROJECTS, PROOF, STACK } from './data';
+import { ARCHIVE, JOURNEY, LIVE, LOOP, METRICS, PROFILE, PROJECTS, PROOF, STACK } from './data';
+import { dayName } from './github';
 
 export type Kind = 'profile' | 'metric' | 'contact' | 'project' | 'side' | 'method' | 'role' | 'tool' | 'win' | 'cert' | 'room' | 'writing' | 'group';
 
@@ -44,6 +45,7 @@ const all: Chunk[] = [
     kind: 'metric',
     title: `${m.value.toLocaleString('en-IN')}${m.suffix}`,
     text: m.label.charAt(0).toUpperCase() + m.label.slice(1) + '.',
+    meta: 'live' in m && m.live && LIVE.fetched ? `live from GitHub · ${dayName(LIVE.fetched)}` : undefined,
     src: m.src,
   })),
   { id: 'c-email', kind: 'contact', title: 'Email', text: PROFILE.email, meta: 'fastest reply', url: `mailto:${PROFILE.email}` },
@@ -154,7 +156,7 @@ export const clusterOf = (k: Kind) => CLUSTERS.find((c) => c.kinds.includes(k));
 const STOP = new Set(
   'a an the and or of to in on for with is are was were be been by at as it its his he him her what who whom how where which when why do does did has have had i me my you your this that these those from about into than then so can could would should will there their them they any some all much many more most just also not no yes please tell show me us'.split(' '),
 );
-const SYN: Record<string, string[]> = {
+export const SYN: Record<string, string[]> = {
   rag: ['retrieval', 'retrieve', 'citation', 'grounded'],
   agent: ['agentic', 'langgraph', 'multi-agent'],
   llm: ['groq', 'ollama', 'gemini', 'model'],
@@ -183,6 +185,9 @@ const SYN: Record<string, string[]> = {
   database: ['postgresql', 'redis', 'pgvector', 'surrealdb', 'chromadb', 'mysql', 'neo4j'],
   graph: ['neo4j', 'cypher', 'graphrag'],
   limiter: ['rate', 'limiting', 'rate-limit'],
+  authentication: ['jwt', 'auth'],
+  api: ['endpoints', 'rest'],
+  rbac: ['roles', 'role'],
   study: ['b.tech', 'college', 'cgpa'],
   studied: ['b.tech', 'college', 'cgpa'],
 };
@@ -219,6 +224,11 @@ const dice = (a: string, b: string) => {
   for (const x of pa) { const i = left.indexOf(x); if (i >= 0) { same += 1; left.splice(i, 1); } }
   return (2 * same) / (pa.length + pb.length || 1);
 };
+/** The search's own view of a text: folded, stop words out, stemmed. The job-description matcher uses it. */
+export const termsOf = (s: string) => words(s);
+/** The words a chunk is indexed under. */
+export const indexedTerms = (c: Chunk) => new Set(words(docText(c)));
+
 const index = all.map((c) => {
   const toks = words(docText(c));
   const tf = new Map<string, number>();

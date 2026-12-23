@@ -6,8 +6,11 @@ import {
 import { askModel, parseAnswer } from '../ask';
 import { PROFILE, SOURCES, pose, sourceIndex } from '../data';
 import { reducedMotion, useClock } from '../hooks';
+import { CORPUS_READY } from '../sections';
+import { Connect } from './Connect';
 import { Evals } from './Evals';
 import { ArrowUpRight } from './ui';
+import { askedInUrl, openStudy, setAskedInUrl } from '../route';
 
 type View = {
   key: string;
@@ -60,6 +63,7 @@ function useAsked() {
   const [asked, setAsked] = useState<View | null>(null);
   const seq = useRef(0);
   const ask = useCallback((q: string) => {
+    setAskedInUrl(q);
     const v = askView(q);
     const mine = ++seq.current;
     if (!v.cards.length) return setAsked(v);
@@ -71,7 +75,7 @@ function useAsked() {
       setAsked(p && r ? { ...v, answer: p.segs, ai: { ms: r.ms, kept: p.kept, total: p.total, sources: p.sources } } : { ...v });
     });
   }, []);
-  const clear = useCallback(() => { seq.current += 1; setAsked(null); }, []);
+  const clear = useCallback(() => { seq.current += 1; setAsked(null); setAskedInUrl(null); }, []);
   return [asked, ask, clear] as const;
 }
 
@@ -102,6 +106,12 @@ export function Corpus({ tee, onCopy }: { tee: string; onCopy: () => void }) {
   }, []);
   const act: Actions = { onOpen: setOpen, onCopy, tee };
   const section = useRef<HTMLElement>(null);
+  // Loaded after the hero: tell the nav its anchors exist, and finish a jump to one of them.
+  useEffect(() => {
+    dispatchEvent(new Event(CORPUS_READY));
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (id && id !== 'top' && section.current?.querySelector(`[id="${CSS.escape(id)}"]`)) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
+  }, []);
   useEffect(() => {
     const el = section.current;
     if (!el) return;
@@ -137,6 +147,7 @@ export function Corpus({ tee, onCopy }: { tee: string; onCopy: () => void }) {
       </header>
       {wide ? <Stage {...act} /> : <Steps {...act} />}
       <Evals />
+      <Connect />
       {open && <Inspector c={open} onClose={() => setOpen(null)} {...act} />}
     </section>
   );
@@ -178,8 +189,18 @@ function Stage(act: Actions) {
     return () => { removeEventListener('scroll', on); ro.disconnect(); st?.removeEventListener('scroll', bump, true); cancelAnimationFrame(raf); };
   }, []);
 
+  // A question in the address (?q=…) is asked on arrival. Read before the effect below clears it.
+  const [arrived] = useState(askedInUrl);
+
   // Scrolling to another question drops the visitor's own.
   useEffect(() => { clearAsked(); setDraft(null); }, [ci, clearAsked]);
+
+  useEffect(() => {
+    if (!arrived) return;
+    document.getElementById(`q-${CHAPTERS[0].id}`)?.scrollIntoView({ behavior: 'instant' });
+    const t = setTimeout(() => { setDraft(arrived); askIt(arrived); }, 120);
+    return () => clearTimeout(t);
+  }, [arrived, askIt]);
 
   const view = useMemo(() => asked ?? chapterView(CHAPTERS[ci]), [asked, ci]);
   const { typed, phase, words } = usePlay(view);
@@ -506,7 +527,7 @@ function Card({ c, n, i, hit, top, hot, onHot, refEl, onOpen, onCopy, tee }: Car
       ) : hit2 ? (
         <a className="ccard-hit" href={c.url} target="_blank" rel="noreferrer" aria-label={`${c.title}: ${c.text}`} />
       ) : (
-        <button className="ccard-hit" onClick={() => onOpen(c)} aria-label={`Open ${c.title}`} />
+        <button className="ccard-hit" onClick={() => (c.kind === 'project' ? openStudy(c.src!) : onOpen(c))} aria-label={c.kind === 'project' ? `Open the ${c.title} case study` : `Open ${c.title}`} />
       )}
       <span className="ccard-n mono">[{n}]</span>
       <div className="ccard-body">
@@ -529,7 +550,7 @@ function Card({ c, n, i, hit, top, hot, onHot, refEl, onOpen, onCopy, tee }: Car
             <i><b style={{ width: `${Math.min(1, hit.tri / 0.6) * 100}%` }} /></i>
             <em>{(hit.rrf * 1000).toFixed(1)}</em>
           </span>
-        ) : c.id === 'c-email' ? 'copy' : hit2 ? <>open <ArrowUpRight size={10} /></> : `${tokensOf(c)} tok`}
+        ) : c.id === 'c-email' ? 'copy' : hit2 ? <>open <ArrowUpRight size={10} /></> : c.kind === 'project' ? 'case study' : `${tokensOf(c)} tok`}
       </span>
     </li>
   );
@@ -649,6 +670,11 @@ function Steps(act: Actions) {
     setZoom(null);
     input.current?.blur();
   };
+  // A question in the address (?q=…) is asked on arrival.
+  useEffect(() => {
+    const q = askedInUrl();
+    if (q) { setDraft(q); askIt(q); }
+  }, [askIt]);
   useEffect(() => {
     if (asked) requestAnimationFrame(() => askBox.current?.scrollIntoView({ block: 'start', behavior: smooth() }));
   }, [asked]);
@@ -807,7 +833,8 @@ function Inspector({ c, onClose, tee }: Actions & { c: Chunk; onClose: () => voi
         {!!c.notes?.length && <ul>{c.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
         {(c.stack || c.items) && <p className="ccard-chips">{(c.stack ?? c.items ?? []).map((t) => <span key={t}>{t}</span>)}</p>}
         <footer>
-          {c.url && <a className="btn solid" href={c.url} target="_blank" rel="noreferrer">{c.url.includes('github.com') ? 'Read the source' : 'Open'} <ArrowUpRight /></a>}
+          {c.kind === 'project' && <button className="btn solid" onClick={() => { onClose(); openStudy(c.src!); }}>Case study</button>}
+          {c.url && <a className={`btn${c.kind === 'project' ? '' : ' solid'}`} href={c.url} target="_blank" rel="noreferrer">{c.url.includes('github.com') ? 'Read the source' : 'Open'} <ArrowUpRight /></a>}
           {c.live && <a className="btn" href={c.live} target="_blank" rel="noreferrer">Live demo <ArrowUpRight /></a>}
           {ref > 0 && <a className="mono cinsp-ref" href={`#ref-${ref}`} onClick={onClose}>source [{ref}] {SOURCES[ref - 1].label}</a>}
         </footer>

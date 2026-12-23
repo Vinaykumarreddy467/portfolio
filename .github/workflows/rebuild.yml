@@ -1,0 +1,19 @@
+# Rebuilds the live site once a week so the GitHub numbers stay fresh. Vercel reads GitHub during
+# the build (scripts/live.ts); this only asks it to build. Needs a Vercel deploy hook URL saved as
+# the repository secret VERCEL_DEPLOY_HOOK; without it, the job says so and does nothing.
+name: Weekly rebuild
+on:
+  schedule:
+    - cron: '17 3 * * 1' # Mondays, 08:47 IST
+  workflow_dispatch:
+permissions: {}
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask Vercel to rebuild
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "No VERCEL_DEPLOY_HOOK secret: nothing to do."; exit 0; fi
+          curl -fsS -X POST "$HOOK" > /dev/null && echo "Rebuild requested."

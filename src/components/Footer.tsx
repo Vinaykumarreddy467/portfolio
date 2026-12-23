@@ -1,4 +1,5 @@
-import { PROFILE, SOURCES, pose } from '../data';
+import { LIVE, PROFILE, SOURCES, pose } from '../data';
+import { dayName } from '../github';
 
 export function Footer({ onPalette, tee }: { onPalette: () => void; tee: string }) {
   return (
@@ -15,6 +16,20 @@ export function Footer({ onPalette, tee }: { onPalette: () => void; tee: string 
             ))}
           </ol>
         </div>
+
+        {!!LIVE.activity.length && LIVE.fetched && (
+          <div className="lately">
+            <h2 className="mono">Lately on GitHub <span>read {dayName(LIVE.fetched)}</span></h2>
+            <ol>
+              {LIVE.activity.map((a) => (
+                <li key={a.repo}>
+                  <span className="mono">{dayName(a.at)}</span>
+                  {a.what} <a href={`${PROFILE.github}/${a.repo}`} target="_blank" rel="noreferrer">{a.repo}</a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
 
         <div className="giant" aria-hidden="true">
           Vinay <span className="serif">Reddy</span>

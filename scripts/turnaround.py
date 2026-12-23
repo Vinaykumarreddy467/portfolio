@@ -259,6 +259,9 @@ def write(V, F, vn, W, views, canv, shots):
             atlas.paste(v, ((i % 4) * CW, (i // 4) * CH))
         os.makedirs(os.path.join(out, tee), exist_ok=True)
         atlas.save(os.path.join(out, tee, 'atlas.webp'), quality=84, method=6, exact=True)
+        # phones draw the figure smaller: a 75% atlas is about half the download
+        small = atlas.resize((CW * 3, CH * 3 // 2), Image.LANCZOS)
+        small.save(os.path.join(out, tee, 'atlas-s.webp'), quality=82, method=6, exact=True)
         for i, a in enumerate(ANGLES):
             if a in FRAMES_2D:
                 v = np.asarray(dyed[i]).copy()

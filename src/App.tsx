@@ -1,13 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { PROFILE, TEES } from './data';
-import { reducedMotion, useRevealAll } from './hooks';
-import { Corpus } from './components/Corpus';
+import { lightweight, reducedMotion, useRevealAll } from './hooks';
 import { Cursor } from './components/Cursor';
 import { Footer } from './components/Footer';
 import { Hero } from './components/Hero';
 import { Loader } from './components/Loader';
 import { Nav } from './components/Nav';
 import { Palette } from './components/Palette';
+import { askedInUrl, openRecruiter, startsInOverlay, useRecruiter, useStudy } from './route';
+
+// Case studies load when the first one opens.
+const CaseStudy = lazy(() => import('./components/Study').then((m) => ({ default: m.CaseStudy })));
+// The corpus section (its search index, map and scorecard) loads right after the hero has painted.
+const Corpus = lazy(() => import('./components/Corpus').then((m) => ({ default: m.Corpus })));
+const Recruiter = lazy(() => import('./components/Recruiter').then((m) => ({ default: m.Recruiter })));
 
 const seenIntro = () => {
   try { return sessionStorage.getItem('vkr-intro') === '1'; } catch { return false; }
@@ -16,12 +22,15 @@ const seenIntro = () => {
 export default function App() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light');
   const [tee, setTee] = useState(() => document.documentElement.dataset.tee || 'crimson');
-  const [loading, setLoading] = useState(() => !seenIntro() && !reducedMotion());
+  // The intro is for a first visit on a desktop. Phones and slow connections go straight to the page.
+  const [loading, setLoading] = useState(() => !seenIntro() && !reducedMotion() && !lightweight() && !startsInOverlay() && !askedInUrl());
   const [ready, setReady] = useState(false);
   const [palette, setPalette] = useState(false);
   const [toast, setToast] = useState('');
   const toastTimer = useRef(0);
   const bar = useRef<HTMLDivElement>(null);
+  const study = useStudy();
+  const recruiter = useRecruiter();
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -102,14 +111,18 @@ export default function App() {
       <div className="grain" aria-hidden="true" />
       {loading && <Loader onDone={finishIntro} />}
       <Cursor />
-      <Nav theme={theme} onTheme={toggleTheme} onPalette={() => setPalette(true)} />
+      <Nav theme={theme} onTheme={toggleTheme} onPalette={() => setPalette(true)} onRecruiter={openRecruiter} />
 
       <main>
         <Hero tee={tee} onTee={dye} onCopy={copyEmail} ready={ready} />
-        <Corpus tee={tee} onCopy={copyEmail} />
+        <Suspense fallback={<section className="corpus corpus-wait" id="corpus" aria-busy="true" />}>
+          <Corpus tee={tee} onCopy={copyEmail} />
+        </Suspense>
       </main>
       <Footer onPalette={() => setPalette(true)} tee={tee} />
 
+      {recruiter && <Suspense fallback={null}><Recruiter onCopy={copyEmail} /></Suspense>}
+      {study && <Suspense fallback={null}><CaseStudy id={study} /></Suspense>}
       <Palette open={palette} onClose={() => setPalette(false)} onCopy={copyEmail} onTheme={toggleTheme} onTee={dye} />
       <div className={`toast${toast ? ' show' : ''}`} role="status" aria-live="polite">
         <span className="dot" aria-hidden="true" />{toast}

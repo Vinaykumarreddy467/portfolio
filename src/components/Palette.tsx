@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { PROFILE, PROJECTS, TEES } from '../data';
-import { SECTIONS } from './Nav';
+import { SECTIONS } from '../sections';
+import { openRecruiter, openStudy } from '../route';
 
 type Cmd = { group: string; label: string; hint: string; run: () => void };
 
@@ -17,6 +18,7 @@ export function Palette({ open, onClose, onCopy, onTheme, onTee }: Props) {
 
   const cmds = useMemo<Cmd[]>(() => [
     ...SECTIONS.map((s) => ({ group: 'Go to', label: s.label, hint: `#${s.id}`, run: () => jump(s.id) })),
+    { group: 'Actions', label: 'One-minute view for recruiters', hint: 'match a job description', run: openRecruiter },
     { group: 'Actions', label: 'Copy email address', hint: PROFILE.email, run: onCopy },
     { group: 'Actions', label: 'Toggle light / dark', hint: 'theme', run: onTheme },
     ...TEES.map((t) => ({ group: 'Wardrobe', label: `Dye the tee ${t.name.toLowerCase()}`, hint: 'the site follows', run: () => onTee(t.id) })),
@@ -24,7 +26,7 @@ export function Palette({ open, onClose, onCopy, onTheme, onTee }: Props) {
     { group: 'Elsewhere', label: 'GitHub', hint: '@Vinaykumarreddy467', run: () => go(PROFILE.github) },
     { group: 'Elsewhere', label: 'LinkedIn', hint: 'connect', run: () => go(PROFILE.linkedin) },
     { group: 'Elsewhere', label: 'LinkedIn posts', hint: 'learning in public', run: () => go(PROFILE.linkedinPosts) },
-    ...PROJECTS.map((p) => ({ group: 'Projects', label: p.title, hint: 'source ↗', run: () => go(p.url) })),
+    ...PROJECTS.map((p) => ({ group: 'Case studies', label: p.title, hint: p.metric.value + ' ' + p.metric.label, run: () => openStudy(p.id) })),
   ], [onCopy, onTheme, onTee]);
 
   const list = useMemo(() => {

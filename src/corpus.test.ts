@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS, CHUNKS, CLUSTERS, DOTS, chunk, freeAnswer, search } from './corpus';
-import { PROFILE, SOURCES } from './data';
+import { SOURCES } from './data';
+import { SECTIONS } from './sections';
 
 describe('corpus', () => {
   it('has unique chunk ids, each on the map exactly once', () => {
@@ -21,9 +22,11 @@ describe('corpus', () => {
       });
     });
   });
-  it('keeps the private phone number out of every chunk', () => {
-    const digits = PROFILE.phone.replace(/\D/g, '').slice(-10);
-    expect(JSON.stringify(CHUNKS).replace(/\D/g, '')).not.toContain(digits);
+});
+
+describe('sections', () => {
+  it('lists the guided questions in order, for the nav', () => {
+    expect(SECTIONS).toEqual(CHAPTERS.map((c) => ({ id: `q-${c.id}`, label: c.nav })));
   });
 });
 

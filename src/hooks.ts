@@ -79,3 +79,27 @@ export function useClock(timeZone: string) {
 
 /** Read a CSS custom property from :root. */
 export const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/** Phones, and any connection that asked to save data or is slow: the page skips extras up front. */
+export const lightweight = () => {
+  if (typeof window === 'undefined') return false;
+  const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return matchMedia('(max-width: 760px), (pointer: coarse)').matches || !!c?.saveData || /(^|-)2g|3g/.test(c?.effectiveType ?? '');
+};
+
+/** Runs `fn` once the browser is idle after load, or at `timeout` ms at the latest. Returns a cancel. */
+export function whenIdle(fn: () => void, timeout = 2500) {
+  let id = 0;
+  let t = 0;
+  const go = () => {
+    if ('requestIdleCallback' in window) id = requestIdleCallback(fn, { timeout });
+    else t = setTimeout(fn, 200) as unknown as number;
+  };
+  if (document.readyState === 'complete') go();
+  else addEventListener('load', go, { once: true });
+  return () => {
+    removeEventListener('load', go);
+    if (id) cancelIdleCallback(id);
+    clearTimeout(t);
+  };
+}
