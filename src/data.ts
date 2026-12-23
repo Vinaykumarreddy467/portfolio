@@ -1,7 +1,13 @@
 // Single source of truth for every fact on the page.
 // Every claim on the site footnotes back to an entry in SOURCES.
 
+import live from './live.json';
+import type { Live } from './github';
+
 const GH = 'https://github.com/Vinaykumarreddy467';
+
+/** Read from GitHub at build time (see github.ts); empty until the first build that reaches GitHub. */
+export const LIVE = live as Live;
 
 /** Where the site lives. Links that leave the page (llms.txt, the MCP server, structured data) start here. */
 export const SITE = 'https://vinaykumarreddyportfolio.vercel.app';
@@ -280,7 +286,8 @@ export const JOURNEY: Commit[] = [
 ];
 
 export const METRICS = [
-  { value: 56, suffix: '', label: 'original repos on GitHub', src: 'profile' },
+  // live when the build could read GitHub; the typed-in number otherwise
+  { value: LIVE.repos ?? 56, suffix: '', label: 'original repos on GitHub', src: 'profile', live: !!LIVE.repos },
   { value: 237, suffix: '', label: 'green tests on one rate-limiter', src: 'redis' },
   { value: 2200, suffix: '+', label: 'Infosys.com pages made accessible', src: 'profile' },
   { value: 19, suffix: '', label: 'MCP tools in Context Layer', src: 'context-layer' },

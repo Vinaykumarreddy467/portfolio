@@ -965,6 +965,9 @@ body:has(.nav.scrolled:not(.hidden)) .cbar-m { top: var(--navh, 63px); }
 .study-metric { display: flex; align-items: baseline; gap: 12px; margin: 0 0 8px; padding: 16px 0; border-block: 1px solid var(--c-line); }
 .study-metric b { font-size: clamp(40px, 5vw, 60px); letter-spacing: -0.04em; color: var(--c-acc); font-weight: 600; line-height: 1; }
 .study-metric span { color: var(--c-fg-2); font-size: 11px; }
+.study-live { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 12px 0 0; font-size: 10.5px; color: var(--c-fg-2); }
+.study-live .rdot { margin-right: 4px; }
+.study-live small { color: var(--c-mute); font-size: inherit; }
 .study-h { color: var(--c-mute); font-size: 10px; font-weight: 500; margin: 40px 0 14px; letter-spacing: 0.08em; }
 .study-dec { margin: 0; padding: 0; list-style: none; counter-reset: d; display: grid; gap: 2px; }
 .study-dec li { counter-increment: d; display: grid; grid-template-columns: 34px 1fr; padding: 12px 0; border-bottom: 1px solid var(--c-line); color: var(--c-fg-2); line-height: 1.55; }
@@ -1135,3 +1138,12 @@ button.rev:hover, a.rev:hover { border-color: var(--accent); }
   .rh { margin: 18px 0 8px; }
   @page { margin: 14mm; }
 }
+
+/* Lately on GitHub: read at build time */
+.lately { margin: clamp(40px, 7vh, 80px) 0 0; padding-top: 22px; border-top: 1px solid var(--line); }
+.lately h2 { font-size: 11px; font-weight: 500; color: var(--fg-2); margin: 0 0 12px; display: flex; gap: 12px; }
+.lately h2 span { color: var(--mute); }
+.lately ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.lately li { font-size: 15px; color: var(--fg-2); display: flex; gap: 10px; align-items: baseline; }
+.lately li .mono { font-size: 10px; color: var(--mute); }
+.lately a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }

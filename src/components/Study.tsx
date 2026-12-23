@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PROJECTS, SOURCES, STUDIES, sourceIndex, type FlowEdge, type FlowNode, type Study } from '../data';
+import { LIVE, PROJECTS, SOURCES, STUDIES, sourceIndex, type FlowEdge, type FlowNode, type Study } from '../data';
+import { dayName } from '../github';
 import { reducedMotion, useInView } from '../hooks';
 import { closeStudy, openStudy } from '../route';
 import { ArrowUpRight } from './ui';
@@ -221,6 +222,13 @@ export function CaseStudy({ id }: { id: string }) {
         <h2 id="study-t">{p.title}</h2>
         <p className="study-hook">{p.hook}<a className="ccite mono" href={`#ref-${n}`} onClick={closeStudy} aria-label={`Source ${n}: ${SOURCES[n - 1].label}`}>{n}</a></p>
         <p className="study-metric"><b>{p.metric.value}</b><span className="mono">{p.metric.label}</span></p>
+        {LIVE.projects[p.id] && LIVE.fetched && (
+          <p className="mono study-live">
+            <span className="rdot" aria-hidden="true" />on GitHub: {LIVE.projects[p.id].language && <>{LIVE.projects[p.id].language} · </>}
+            {LIVE.projects[p.id].stars} star{LIVE.projects[p.id].stars === 1 ? '' : 's'} · last push {dayName(LIVE.projects[p.id].pushed)}
+            <small> · read {dayName(LIVE.fetched)}</small>
+          </p>
+        )}
 
         {study && (
           <>
