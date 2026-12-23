@@ -20,6 +20,7 @@ Live: https://vinaykumarreddyportfolio.vercel.app
 - **References and the ⌘K palette.** Sources link to their GitHub repositories; the palette jumps to any question and can dye the tee too.
 - **Footer.** The back view walks off behind the footer name.
 - **Light and dark themes**, remembered per visitor. The first visit follows the OS setting.
+- **Fast on phones.** No intro on phones or slow connections, only the front photo with the first paint, the 3D model once the page is idle (or on a touch), the corpus section in its own chunk, and a smaller texture atlas for small screens. Lighthouse, phone profile with 3D off: performance 90, the rest 100.
 - **Accessible and responsive.** Tested from 390 px phones to 1440 px desktops. Honours `prefers-reduced-motion`, and the turntable works with the keyboard.
 
 ## The 3D model
@@ -40,7 +41,7 @@ pip install rembg scipy pillow scikit-image fast-simplification
 python scripts/turnaround.py path/to/turnaround/
 ```
 
-[`scripts/photos.py`](scripts/photos.py) builds the two head studies, the avatar and the share card from the original contact sheet. It also holds the tee re-dye (shading kept), which both scripts use.
+[`scripts/og.mjs`](scripts/og.mjs) renders the share image for each case study and the one-minute view from the built `corpus.json` (`npm run build && node scripts/og.mjs`, needs Playwright). [`scripts/photos.py`](scripts/photos.py) builds the two head studies, the avatar and the share card from the original contact sheet. It also holds the tee re-dye (shading kept), which both scripts use.
 
 ## Edit the content
 

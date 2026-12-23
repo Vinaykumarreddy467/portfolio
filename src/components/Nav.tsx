@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
-import { CHAPTERS } from '../corpus';
 import { PROFILE, asset } from '../data';
 import { useClock } from '../hooks';
 
-// One per guided question below the hero; each anchors a scroll step.
-export const SECTIONS = CHAPTERS.map((c) => ({ id: `q-${c.id}`, label: c.nav }));
+import { CORPUS_READY, SECTIONS } from '../sections';
 
 type Props = { theme: string; onTheme: () => void; onPalette: () => void; onRecruiter: () => void };
 
@@ -29,8 +27,11 @@ export function Nav({ theme, onTheme, onPalette, onRecruiter }: Props) {
       (es) => es.forEach((e) => e.isIntersecting && setActive(e.target.id)),
       { rootMargin: '-45% 0px -50% 0px' },
     );
-    SECTIONS.forEach((s) => { const el = document.getElementById(s.id); if (el) io.observe(el); });
-    return () => { window.removeEventListener('scroll', onScroll); io.disconnect(); };
+    // the corpus section loads after the hero, so its anchors may not be there yet
+    const watch = () => SECTIONS.forEach((s) => { const el = document.getElementById(s.id); if (el) io.observe(el); });
+    watch();
+    addEventListener(CORPUS_READY, watch);
+    return () => { window.removeEventListener('scroll', onScroll); removeEventListener(CORPUS_READY, watch); io.disconnect(); };
   }, []);
 
   useEffect(() => {

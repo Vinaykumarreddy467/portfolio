@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS, CHUNKS, CLUSTERS, DOTS, chunk, freeAnswer, search } from './corpus';
 import { SOURCES } from './data';
+import { SECTIONS } from './sections';
 
 describe('corpus', () => {
   it('has unique chunk ids, each on the map exactly once', () => {
@@ -20,6 +21,12 @@ describe('corpus', () => {
         if (typeof s === 'object' && 'cite' in s) expect(ch.cards, `${ch.id} cites ${s.cite}`).toContain(s.cite);
       });
     });
+  });
+});
+
+describe('sections', () => {
+  it('lists the guided questions in order, for the nav', () => {
+    expect(SECTIONS).toEqual(CHAPTERS.map((c) => ({ id: `q-${c.id}`, label: c.nav })));
   });
 });
 

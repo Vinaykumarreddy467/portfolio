@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { PROFILE, TEES } from './data';
-import { reducedMotion, useRevealAll } from './hooks';
-import { Corpus } from './components/Corpus';
+import { lightweight, reducedMotion, useRevealAll } from './hooks';
 import { Cursor } from './components/Cursor';
 import { Footer } from './components/Footer';
 import { Hero } from './components/Hero';
@@ -12,6 +11,8 @@ import { askedInUrl, openRecruiter, startsInOverlay, useRecruiter, useStudy } fr
 
 // Case studies load when the first one opens.
 const CaseStudy = lazy(() => import('./components/Study').then((m) => ({ default: m.CaseStudy })));
+// The corpus section (its search index, map and scorecard) loads right after the hero has painted.
+const Corpus = lazy(() => import('./components/Corpus').then((m) => ({ default: m.Corpus })));
 const Recruiter = lazy(() => import('./components/Recruiter').then((m) => ({ default: m.Recruiter })));
 
 const seenIntro = () => {
@@ -21,7 +22,8 @@ const seenIntro = () => {
 export default function App() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light');
   const [tee, setTee] = useState(() => document.documentElement.dataset.tee || 'crimson');
-  const [loading, setLoading] = useState(() => !seenIntro() && !reducedMotion() && !startsInOverlay() && !askedInUrl());
+  // The intro is for a first visit on a desktop. Phones and slow connections go straight to the page.
+  const [loading, setLoading] = useState(() => !seenIntro() && !reducedMotion() && !lightweight() && !startsInOverlay() && !askedInUrl());
   const [ready, setReady] = useState(false);
   const [palette, setPalette] = useState(false);
   const [toast, setToast] = useState('');
@@ -113,7 +115,9 @@ export default function App() {
 
       <main>
         <Hero tee={tee} onTee={dye} onCopy={copyEmail} ready={ready} />
-        <Corpus tee={tee} onCopy={copyEmail} />
+        <Suspense fallback={<section className="corpus corpus-wait" id="corpus" aria-busy="true" />}>
+          <Corpus tee={tee} onCopy={copyEmail} />
+        </Suspense>
       </main>
       <Footer onPalette={() => setPalette(true)} tee={tee} />
 

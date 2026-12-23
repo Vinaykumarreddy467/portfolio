@@ -50,7 +50,9 @@ export type Pose = 't000' | 't045' | 't090' | 't180' | 't315' | 'portrait' | 'pr
 export const pose = (tee: string, p: Pose) => asset(`img/${tee}/${p}.webp`);
 
 /** 3D model: the mesh and camera angles are shared; each tee has its own 4×2 atlas of the eight shots. */
-export const modelTex = (tee: string) => asset(`model/${tee}/atlas.webp`);
+export const modelTex = (tee: string) => asset(`model/${tee}/${smallScreen() ? 'atlas-s' : 'atlas'}.webp`);
+/** Phones draw the figure at about 75% of the photos' size, so they get a 75% atlas: about half the bytes. */
+const smallScreen = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px)').matches;
 
 export type Frame = { id: Pose; code: string; label: string; deg?: string; alt: string };
 

@@ -6,6 +6,7 @@ import {
 import { askModel, parseAnswer } from '../ask';
 import { PROFILE, SOURCES, pose, sourceIndex } from '../data';
 import { reducedMotion, useClock } from '../hooks';
+import { CORPUS_READY } from '../sections';
 import { Connect } from './Connect';
 import { Evals } from './Evals';
 import { ArrowUpRight } from './ui';
@@ -105,6 +106,12 @@ export function Corpus({ tee, onCopy }: { tee: string; onCopy: () => void }) {
   }, []);
   const act: Actions = { onOpen: setOpen, onCopy, tee };
   const section = useRef<HTMLElement>(null);
+  // Loaded after the hero: tell the nav its anchors exist, and finish a jump to one of them.
+  useEffect(() => {
+    dispatchEvent(new Event(CORPUS_READY));
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (id && id !== 'top' && section.current?.querySelector(`[id="${CSS.escape(id)}"]`)) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
+  }, []);
   useEffect(() => {
     const el = section.current;
     if (!el) return;

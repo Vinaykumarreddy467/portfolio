@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject, type PointerEvent, type RefObject } from 'react';
 import { modelTex, pose, type Pose } from '../data';
-import { reducedMotion } from '../hooks';
+import { reducedMotion, whenIdle } from '../hooks';
 
 /** The 2D fallback's four facings, each its own turnaround shot. */
 export type Facing = 'front' | 'right' | 'back' | 'left';
@@ -192,6 +192,11 @@ export function Figure({ tee, facing, className = '' }: { tee: string; facing: F
   const [next, setNext] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const first = useRef(true);
+  // Only the front photo loads with the page; the other angles follow once the browser is idle,
+  // or at once if he is turned before that.
+  const [all, setAll] = useState(false);
+  useEffect(() => whenIdle(() => setAll(true), 3000), []);
+  useEffect(() => { if (facing !== 'front') setAll(true); }, [facing]);
 
   useEffect(() => {
     if (tee === shown) { setNext(null); return; }
@@ -215,7 +220,7 @@ export function Figure({ tee, facing, className = '' }: { tee: string; facing: F
   }, [facing]);
 
   const layer = (t: string) =>
-    RING.map((f) => (
+    RING.filter((f) => all || f === 'front').map((f) => (
       <img
         key={f}
         className={`fig-img ${f}${f === facing ? ' on' : ''}`}

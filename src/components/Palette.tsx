@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { PROFILE, PROJECTS, TEES } from '../data';
-import { SECTIONS } from './Nav';
+import { SECTIONS } from '../sections';
 import { openRecruiter, openStudy } from '../route';
 
 type Cmd = { group: string; label: string; hint: string; run: () => void };

@@ -6,7 +6,8 @@ import { CHUNKS, tokensOf } from './corpus';
 import { linkOf } from './mcp';
 import { ARCHIVE, JOURNEY, PROFILE, PROJECTS, PROOF, SITE, STACK, STUDIES } from './data';
 
-export type Page = { path: string; title: string; description: string; jsonLd: object[] };
+/** `image` is the share card, under public/: one per case study and one for the one-minute view (scripts/og.mjs). */
+export type Page = { path: string; title: string; description: string; image: string; jsonLd: object[] };
 
 const person = () => ({
   '@context': 'https://schema.org',
@@ -45,18 +46,21 @@ export function pages(): Page[] {
       path: '/',
       title: `${PROFILE.short} · ${PROFILE.role}`,
       description: `${PROFILE.name} builds grounded LLM systems: hybrid-search RAG, LangGraph multi-agent pipelines and MCP servers, with Spring Boot and FastAPI backends. ${PROFILE.location}.`,
+      image: 'img/og.jpg',
       jsonLd: [person(), { '@context': 'https://schema.org', '@type': 'WebSite', name: `${PROFILE.short} · Portfolio`, url: `${SITE}/` }],
     },
     {
       path: '/for/recruiter',
       title: `${PROFILE.short} · one-minute view`,
       description: `${PROFILE.role}, ${PROFILE.location}. ${PROFILE.current}. Three projects, experience, stack and a job-description matcher on one page.`,
+      image: 'img/og/recruiter.jpg',
       jsonLd: [person()],
     },
     ...PROJECTS.map((p) => ({
       path: `/p/${p.id}`,
       title: `${p.title} · case study · ${PROFILE.short}`,
       description: `${p.hook} ${p.metric.value} ${p.metric.label}. ${STUDIES[p.id]?.path ?? ''}`.trim().slice(0, 300),
+      image: `img/og/${p.id}.jpg`,
       jsonLd: [code(p.id)],
     })),
   ];
@@ -74,7 +78,8 @@ export function headFor(html: string, page: Page): string {
     .replace(/<meta property="og:title" content="[^"]*"/, `<meta property="og:title" content="${esc(page.title)}"`)
     .replace(/<meta property="og:description" content="[^"]*"/, `<meta property="og:description" content="${esc(page.description)}"`)
     .replace(/<link rel="canonical" href="[^"]*"/, `<link rel="canonical" href="${url}"`)
-    .replace('</head>', `    <meta property="og:url" content="${url}" />\n    ${ld}\n  </head>`);
+    .replace(/<meta property="og:image" content="[^"]*"/, `<meta property="og:image" content="${SITE}/${page.image}"`)
+    .replace('</head>', `    <meta property="og:url" content="${url}" />\n    <meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />\n    <meta name="twitter:image" content="${SITE}/${page.image}" />\n    ${ld}\n  </head>`);
 }
 
 /** /corpus.json: every chunk with its source link, for tools and crawlers. */
