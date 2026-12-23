@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type RefObject, type SetStateAction } from 'react';
+import { useDialog } from '../hooks';
 import { PROFILE, PROJECTS, TEES } from '../data';
 import { SECTIONS } from '../sections';
 import { openRecruiter, openStudy } from '../route';
@@ -47,6 +48,18 @@ export function Palette({ open, onClose, onCopy, onTheme, onTee }: Props) {
   useEffect(() => setSel(0), [q]);
 
   if (!open) return null;
+  return <PaletteDialog {...{ q, setQ, sel, setSel, list, input, onClose }} />;
+}
+
+type DialogProps = {
+  q: string; setQ: (q: string) => void; sel: number; setSel: Dispatch<SetStateAction<number>>;
+  list: Cmd[]; input: RefObject<HTMLInputElement | null>; onClose: () => void;
+};
+
+/** The open palette, as its own component so it can join the dialog stack while it's mounted. */
+function PaletteDialog({ q, setQ, sel, setSel, list, input, onClose }: DialogProps) {
+  const root = useRef<HTMLDivElement>(null);
+  useDialog(root, onClose);
 
   const run = (c?: Cmd) => { if (!c) return; onClose(); setTimeout(c.run, 10); };
 
@@ -54,13 +67,12 @@ export function Palette({ open, onClose, onCopy, onTheme, onTee }: Props) {
     if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(list.length - 1, s + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
     else if (e.key === 'Enter') { e.preventDefault(); run(list[sel]); }
-    else if (e.key === 'Escape') { e.preventDefault(); onClose(); }
     else if (e.key === 'Tab') e.preventDefault();
   };
 
   let lastGroup = '';
   return (
-    <div className="pal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="pal-back" ref={root} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="pal" role="dialog" aria-modal="true" aria-label="Command menu" onKeyDown={onKey}>
         <div className="pal-input">
           <span aria-hidden="true">›</span>

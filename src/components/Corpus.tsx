@@ -5,7 +5,7 @@ import {
 } from '../corpus';
 import { askModel, parseAnswer } from '../ask';
 import { PROFILE, SOURCES, pose, sourceIndex } from '../data';
-import { reducedMotion, useClock } from '../hooks';
+import { reducedMotion, useClock, useDialog } from '../hooks';
 import { CORPUS_READY } from '../sections';
 import { Connect } from './Connect';
 import { Evals } from './Evals';
@@ -809,17 +809,16 @@ function Bar({ cur, lit, onQ, onMap }: { cur: number; lit: View | null; onQ: (i:
 
 function Inspector({ c, onClose, tee }: Actions & { c: Chunk; onClose: () => void }) {
   const close = useRef<HTMLButtonElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useDialog(root, onClose);
   useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
     close.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
-    return () => { removeEventListener('keydown', onKey); document.body.style.overflow = ''; prev?.focus?.(); };
-  }, [onClose]);
+    return () => { document.body.style.overflow = ''; };
+  }, []);
   const ref = c.src ? sourceIndex(c.src) : 0;
   return (
-    <div className="cinsp" role="dialog" aria-modal="true" aria-labelledby="cinsp-t" onClick={onClose}>
+    <div className="cinsp" ref={root} role="dialog" aria-modal="true" aria-labelledby="cinsp-t" onClick={onClose}>
       <article onClick={(e) => e.stopPropagation()}>
         <header className="mono">
           <span>{clusterOf(c.kind)?.label ?? 'Group'} · chunk {c.id} · {tokensOf(c)} tokens</span>

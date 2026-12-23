@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "node --experimental-strip-types --no-warnings scripts/live.ts && tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:edge": "node scripts/edge-check.mjs"
   },
   "dependencies": {
     "@cfworker/json-schema": "^4.1.9",

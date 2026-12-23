@@ -34,7 +34,8 @@ export const PROFILE = {
 // ---------------------------------------------------------------------------
 
 /** Resolves a file in /public against Vite's base, so the build also works from a sub-path. */
-export const asset = (p: string) => `${import.meta.env.BASE_URL}${p}`;
+// `?.`: the serverless functions import this file and have no import.meta.env
+export const asset = (p: string) => `${import.meta.env?.BASE_URL ?? '/'}${p}`;
 
 export type Tee = { id: string; name: string; swatch: string };
 

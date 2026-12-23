@@ -9,13 +9,16 @@ import { ARCHIVE, JOURNEY, PROFILE, PROJECTS, PROOF, SITE, STACK, STUDIES } from
 /** `image` is the share card, under public/: one per case study and one for the one-minute view (scripts/og.mjs). */
 export type Page = { path: string; title: string; description: string; image: string; jsonLd: object[] };
 
+const now = () => JOURNEY.find((j) => j.head) ?? JOURNEY[0];
+
 const person = () => ({
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: PROFILE.name,
   alternateName: PROFILE.short,
-  jobTitle: PROFILE.role,
-  worksFor: { '@type': 'Organization', name: PROFILE.current.split('@')[1]?.trim() },
+  // the title he holds at his employer, from the same journey entry as the employer itself
+  jobTitle: now().role,
+  worksFor: { '@type': 'Organization', name: now().org },
   address: { '@type': 'PostalAddress', addressLocality: 'Bengaluru', addressCountry: 'IN' },
   email: `mailto:${PROFILE.email}`,
   url: `${SITE}/`,
@@ -145,7 +148,7 @@ export function llmsTxt() {
 }
 
 export function sitemap() {
-  const day = new Date().toISOString().slice(0, 10);
-  const urls = pages().map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${day}</lastmod></url>`);
+  // no lastmod: the weekly rebuild would otherwise claim every page changed each week
+  const urls = pages().map((p) => `  <url><loc>${SITE}${p.path}</loc></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }

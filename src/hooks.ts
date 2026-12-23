@@ -103,3 +103,42 @@ export function whenIdle(fn: () => void, timeout = 2500) {
     clearTimeout(t);
   };
 }
+
+// Open dialogs, innermost last. Escape closes only the top one.
+const dialogs: HTMLElement[] = [];
+
+/**
+ * A modal dialog's housekeeping: everything outside it goes inert (so Tab can't wander behind it
+ * and screen readers stay inside), Escape closes only the topmost dialog, and focus goes back to
+ * where it was when the dialog closes. `onEscape` is optional for dialogs that handle keys themselves.
+ */
+export function useDialog(ref: RefObject<HTMLElement | null>, onEscape?: () => void) {
+  const esc = useRef(onEscape);
+  esc.current = onEscape;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const prev = document.activeElement as HTMLElement | null;
+    dialogs.push(el);
+    // every sibling of the dialog and of each of its ancestors, that isn't inert already
+    const made: HTMLElement[] = [];
+    for (let n: HTMLElement | null = el; n && n !== document.body; n = n.parentElement) {
+      for (const sib of Array.from(n.parentElement?.children ?? [])) {
+        if (sib !== n && sib instanceof HTMLElement && !sib.inert && sib.tagName !== 'SCRIPT') { sib.inert = true; made.push(sib); }
+      }
+    }
+    const onKey = (e: KeyboardEvent) => {
+      // defaultPrevented: a dialog above handled it and has already closed (React flushes that at once)
+      if (e.key !== 'Escape' || e.defaultPrevented || dialogs[dialogs.length - 1] !== el || !esc.current) return;
+      e.preventDefault();
+      esc.current();
+    };
+    addEventListener('keydown', onKey);
+    return () => {
+      removeEventListener('keydown', onKey);
+      dialogs.splice(dialogs.indexOf(el), 1);
+      made.forEach((m) => (m.inert = false));
+      if (prev?.isConnected) prev.focus({ preventScroll: true });
+    };
+  }, [ref]);
+}

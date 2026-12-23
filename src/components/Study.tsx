@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LIVE, PROJECTS, SOURCES, STUDIES, sourceIndex, type FlowEdge, type FlowNode, type Study } from '../data';
 import { dayName } from '../github';
-import { reducedMotion, useInView } from '../hooks';
+import { reducedMotion, useDialog, useInView } from '../hooks';
 import { closeStudy, openStudy } from '../route';
 import { ArrowUpRight } from './ui';
 
@@ -143,15 +143,17 @@ export function RateDemo() {
     <div className="srate">
       <div className="srate-head">
         <button className="btn solid" onClick={fire}>{sent ? 'Fire again' : `Fire ${FIRE} requests`}</button>
-        <p className="mono" aria-live="polite">
+        <p className="mono" aria-hidden="true">
           {sent ? <>{ok} allowed · {blocked} blocked{sent > LIMIT && <> · first 429 at <b>#{LIMIT + 1}</b></>}</> : `fixed window · limit ${LIMIT}`}
         </p>
+        {/* screen readers hear the result once, not every count on the way */}
+        <p className="sr-only" aria-live="polite">{sent === FIRE ? `${LIMIT} allowed, ${FIRE - LIMIT} blocked. The first 429 came at request ${LIMIT + 1}.` : ''}</p>
       </div>
       <ol className="srate-grid" aria-hidden="true">
         {Array.from({ length: FIRE }, (_, i) => <li key={i} className={i < sent ? (i < LIMIT ? 'ok' : 'no') : ''} />)}
       </ol>
       {sent > LIMIT && (
-        <pre className="srate-res mono">HTTP/1.1 429 Too Many Requests{'\n'}Retry-After: 60{'\n'}X-RateLimit-Limit: {LIMIT}{'\n'}X-RateLimit-Remaining: 0</pre>
+        <pre className="srate-res mono">HTTP/1.1 429 Too Many Requests{'\n'}Retry-After: …{'\n'}X-RateLimit-Limit: {LIMIT}{'\n'}X-RateLimit-Remaining: 0</pre>
       )}
       <p className="srate-note mono">A fixed window simulated in your browser. The real one runs atomically in Redis, so the limit holds across two JVMs.</p>
     </div>
@@ -181,14 +183,11 @@ export function CaseStudy({ id }: { id: string }) {
     return () => m.removeEventListener('change', f);
   }, []);
 
+  const root = useRef<HTMLDivElement>(null);
+  useDialog(root, closeStudy);
   useEffect(() => {
-    const prevFocus = document.activeElement as HTMLElement | null;
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeStudy();
-    };
-    addEventListener('keydown', onKey);
-    return () => { removeEventListener('keydown', onKey); document.body.style.overflow = ''; prevFocus?.focus?.(); };
+    return () => { if (!document.querySelector('.recruit')) document.body.style.overflow = ''; };
   }, []);
 
   useEffect(() => {
@@ -208,7 +207,7 @@ export function CaseStudy({ id }: { id: string }) {
   };
 
   return (
-    <div className="study dk" role="dialog" aria-modal="true" aria-labelledby="study-t" onClick={closeStudy}>
+    <div className="study dk" ref={root} role="dialog" aria-modal="true" aria-labelledby="study-t" onClick={closeStudy}>
       <article onClick={(e) => e.stopPropagation()} ref={body}>
         <header className="study-bar mono">
           <span>case study · {p.n} of {String(PROJECTS.length).padStart(2, '0')}</span>

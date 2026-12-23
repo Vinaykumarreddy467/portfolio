@@ -28,7 +28,8 @@ if (typeof location !== 'undefined' && /^#p\//.test(location.hash) && studyIn())
 /** `swap` moves from one open case study to another without stacking history entries. */
 export function openStudy(id: string, swap = false) {
   if (studyIn() === id) return;
-  const to = `${BASE}p/${id}`;
+  // from the one-minute view, the view stays open underneath (with its pasted job description)
+  const to = `${BASE}p/${id}${recruiterIn() ? '?for=recruiter' : ''}`;
   if (swap && studyIn()) history.replaceState(history.state, '', to);
   else history.pushState({ overlay: true, under: location.pathname + location.search }, '', to);
   ping();
