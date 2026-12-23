@@ -316,3 +316,233 @@ export const PROOF = {
   rooms: ['AI Dev Circle', 'KSUG.AI', 'null | OWASP', 'Claude Community BLR', 'Snowflake World Tour', 'IBM Bob-a-thon', 'n8n Builder Sessions', 'Local AI & Infra Meetup', 'Self-Learning Agents Mixer', 'Bengaluru Tech Week 2026'],
   writing: ['Inference engineering', 'Agent memory', 'Self-hosting SLMs', 'MCP server design', 'Honest reviews of AI coding tools'],
 };
+
+// ---------------------------------------------------------------------------
+// Case studies. Built only from what the project write-ups above already say: each design decision
+// keeps its reason when the write-up gives one, and nothing is added that isn't written there.
+// TODO(vinay): for each project, the hardest problem, what you would change, and screenshots.
+// ---------------------------------------------------------------------------
+
+/** A step in a system's request path. `col` runs left to right; `row` stacks steps that run side by side. */
+export type FlowNode = { id: string; label: string; sub?: string; col: number; row?: number };
+/** `from → to`. A dashed edge is a fallback or a side path, not the main request. */
+export type FlowEdge = { from: string; to: string; label?: string; dashed?: boolean };
+export type Study = {
+  /** What the diagram shows, in one line, for screen readers and the caption. */
+  path: string;
+  nodes: FlowNode[];
+  edges: FlowEdge[];
+  decisions: { what: string; why?: string }[];
+  measured: string[];
+};
+
+export const STUDIES: Record<string, Study> = {
+  'context-layer': {
+    path: 'A coding agent calls the MCP server; a search over the ledger fuses full-text and vector results and returns a context that fits the token budget.',
+    nodes: [
+      { id: 'agent', label: 'Coding agent', sub: 'Codex · Copilot · Cursor · Claude', col: 0 },
+      { id: 'mcp', label: 'MCP server', sub: '19 tools', col: 1 },
+      { id: 'fts', label: 'Full-text', sub: 'BM25', col: 2, row: -0.6 },
+      { id: 'vec', label: 'Vectors', sub: 'bge-small, local', col: 2, row: 0.6 },
+      { id: 'rrf', label: 'RRF fusion', col: 3 },
+      { id: 'ctx', label: 'Context', sub: 'token-budgeted', col: 4 },
+      { id: 'db', label: 'Ledger', sub: 'SurrealDB', col: 2, row: 1.8 },
+    ],
+    edges: [
+      { from: 'agent', to: 'mcp' }, { from: 'mcp', to: 'fts' }, { from: 'mcp', to: 'vec' },
+      { from: 'fts', to: 'rrf' }, { from: 'vec', to: 'rrf' }, { from: 'rrf', to: 'ctx' },
+      { from: 'mcp', to: 'db', label: 'handoffs, decisions', dashed: true },
+    ],
+    decisions: [
+      { what: 'Memory that belongs to the project, not to one model or tool', why: 'AI work loses momentum when the conversation gets too long, the model changes, or you switch platforms.' },
+      { what: 'A ledger of settled decisions and dead ends, with handoff lineage', },
+      { what: 'Full-text, vector and hybrid search, fused with RRF' },
+      { what: 'Local bge-small embeddings', why: 'No API key needed.' },
+      { what: 'Adapters for Codex, OpenCode, GitHub Copilot, Cursor and Claude Desktop' },
+    ],
+    measured: ['A retrieval-evaluation harness reports MRR, recall@k and hit rate.'],
+  },
+  kbms: {
+    path: 'Documents are ingested and chunked by Apache Tika; a question is filtered by role in SQL, searched by full-text and pgvector, and answered with citations from the retrieved rows.',
+    nodes: [
+      { id: 'doc', label: 'Documents', col: 0, row: -0.7 },
+      { id: 'tika', label: 'Apache Tika', sub: 'ingest + chunk', col: 1, row: -0.7 },
+      { id: 'q', label: 'Question', sub: 'JWT, role', col: 0, row: 0.7 },
+      { id: 'pg', label: 'PostgreSQL', sub: 'full-text + pgvector', col: 2 },
+      { id: 'role', label: 'Role filter', sub: 'in SQL', col: 1, row: 0.7 },
+      { id: 'llm', label: 'Ollama', sub: 'local answer', col: 3 },
+      { id: 'ans', label: 'Answer', sub: 'cites retrieved rows', col: 4 },
+    ],
+    edges: [
+      { from: 'doc', to: 'tika' }, { from: 'tika', to: 'pg', label: 'embed' }, { from: 'q', to: 'role' },
+      { from: 'role', to: 'pg' }, { from: 'pg', to: 'llm' }, { from: 'llm', to: 'ans' },
+    ],
+    decisions: [
+      { what: 'Answer only from what was retrieved, and show the exact chunks', why: 'Citations are built from the retrieved rows.' },
+      { what: 'Admin / Editor / Viewer roles enforced on the backend, with visibility filtered in SQL' },
+      { what: 'The embedding dimension is checked at startup', why: 'So a wrong model can’t corrupt the index.' },
+      { what: 'Local Ollama embeddings and answers by default' },
+      { what: 'Audit log, Flyway migrations and JWT auth' },
+    ],
+    measured: [],
+  },
+  redis: {
+    path: 'Requests from two separate JVMs share one Redis; an atomic algorithm per policy either allows the request or answers 429 with Retry-After.',
+    nodes: [
+      { id: 'a', label: 'JVM 1', sub: 'Spring Boot', col: 0, row: -0.7 },
+      { id: 'b', label: 'JVM 2', sub: 'Spring Boot', col: 0, row: 0.7 },
+      { id: 'pol', label: 'Policy group', sub: 'admin-managed', col: 1 },
+      { id: 'redis', label: 'Redis 7', sub: '6 atomic algorithms', col: 2 },
+      { id: 'ok', label: '200', sub: 'allowed', col: 3, row: -0.7 },
+      { id: 'no', label: '429', sub: 'Retry-After, X-RateLimit-*', col: 3, row: 0.7 },
+      { id: 'down', label: 'Redis down', sub: 'fail-open or fail-closed', col: 2, row: 1.9 },
+    ],
+    edges: [
+      { from: 'a', to: 'pol' }, { from: 'b', to: 'pol' }, { from: 'pol', to: 'redis' },
+      { from: 'redis', to: 'ok' }, { from: 'redis', to: 'no' }, { from: 'pol', to: 'down', label: 'per policy', dashed: true },
+    ],
+    decisions: [
+      { what: 'Six algorithms: fixed window, exact sliding window, sliding-window counter, token bucket, leaky-bucket policing and concurrency leases' },
+      { what: 'Each algorithm is atomic in Redis', why: 'The limit holds across two separate JVMs: the first 429 comes at request 101 for a limit of 100.' },
+      { what: 'Fail-open or fail-closed, chosen per policy, when Redis dies' },
+      { what: 'Standard 429 headers: Retry-After and X-RateLimit-*' },
+      { what: 'An Angular console that shows the limit being hit live' },
+    ],
+    measured: ['153 backend and 84 frontend tests, backed by Testcontainers.', 'First 429 at request 101 for a limit of 100, across two JVMs.'],
+  },
+  rag: {
+    path: 'Docling turns documents into chunks; ChromaDB and BM25 each rank them, and a weighted RRF engine fuses the two into one ranking for a cited answer.',
+    nodes: [
+      { id: 'doc', label: 'Documents', sub: 'PDF · DOCX · MD · TXT', col: 0 },
+      { id: 'dl', label: 'Docling', sub: 'layout-aware', col: 1 },
+      { id: 'dense', label: 'ChromaDB', sub: 'dense', col: 2, row: -0.6 },
+      { id: 'sparse', label: 'BM25', sub: 'sparse', col: 2, row: 0.6 },
+      { id: 'rrf', label: 'Weighted RRF', sub: 'live sliders', col: 3 },
+      { id: 'ans', label: 'Cited answer', sub: 'score inspector', col: 4 },
+    ],
+    edges: [
+      { from: 'doc', to: 'dl' }, { from: 'dl', to: 'dense' }, { from: 'dl', to: 'sparse' },
+      { from: 'dense', to: 'rrf' }, { from: 'sparse', to: 'rrf' }, { from: 'rrf', to: 'ans' },
+    ],
+    decisions: [
+      { what: 'Semantic and keyword search both, fused', why: 'Semantic or keyword? Both, fused and tunable live.' },
+      { what: 'A hand-written, weighted Reciprocal Rank Fusion engine' },
+      { what: 'Live sliders for the retriever weights and the RRF constant' },
+      { what: 'A score inspector that breaks every chunk’s rank down by retriever' },
+      { what: 'Layout-aware Docling ingestion for PDF, DOCX, Markdown and text' },
+    ],
+    measured: [],
+  },
+  travel: {
+    path: 'An LLM router turns a chat message into a trip request; a LangGraph state graph fans out to four agents in parallel and fans back in to an itinerary composer.',
+    nodes: [
+      { id: 'chat', label: 'Chat message', col: 0 },
+      { id: 'router', label: 'LLM router', col: 1 },
+      { id: 'fl', label: 'Flights', col: 2, row: -1.5 },
+      { id: 'ho', label: 'Hotels', col: 2, row: -0.5 },
+      { id: 'we', label: 'Weather', col: 2, row: 0.5 },
+      { id: 'ac', label: 'Activities', col: 2, row: 1.5 },
+      { id: 'comp', label: 'Itinerary', sub: 'composer', col: 3 },
+    ],
+    edges: [
+      { from: 'chat', to: 'router', label: 'structured request' }, { from: 'router', to: 'fl' }, { from: 'router', to: 'ho' },
+      { from: 'router', to: 'we' }, { from: 'router', to: 'ac' }, { from: 'fl', to: 'comp' }, { from: 'ho', to: 'comp' },
+      { from: 'we', to: 'comp' }, { from: 'ac', to: 'comp' },
+    ],
+    decisions: [
+      { what: 'An LLM router in front, a deterministic LangGraph state graph behind it' },
+      { what: 'Flight, hotel, weather and activity agents run in parallel, then fan back in' },
+      { what: 'Live Duffel, OpenTripMap and OpenWeather data' },
+      { what: 'Dual-key Groq failover, with an Ollama fallback' },
+      { what: 'Every node traced in LangSmith' },
+      { what: 'Built in Streamlit, with a React + Express port' },
+    ],
+    measured: [],
+  },
+  taskqa: {
+    path: 'An LLM drafts test cases for a task; a person approves them, and only approved cases can run.',
+    nodes: [
+      { id: 'task', label: 'Task', col: 0 },
+      { id: 'llm', label: 'LLM', sub: 'Ollama · Groq · Gemini', col: 1 },
+      { id: 'draft', label: 'Draft', sub: '5 kinds of test case', col: 2 },
+      { id: 'ok', label: 'Approve', sub: 'a person', col: 3 },
+      { id: 'run', label: 'Execute', col: 4 },
+    ],
+    edges: [
+      { from: 'task', to: 'llm' }, { from: 'llm', to: 'draft' }, { from: 'draft', to: 'ok' }, { from: 'ok', to: 'run' },
+    ],
+    decisions: [
+      { what: 'Draft → Approve → Execute', why: 'Unapproved cases can’t run: nothing runs unreviewed.' },
+      { what: 'Positive, negative, validation, boundary and business-rule cases for any task' },
+      { what: 'Pick Ollama, Groq or Gemini, or let auto mode fall back through them in order' },
+      { what: 'Angular 22 with SSR, Spring Boot 4 and PostgreSQL' },
+    ],
+    measured: ['Playwright end-to-end tests.'],
+  },
+  research: {
+    path: 'URLs come in through an n8n webhook, are scraped, chunked and embedded locally into ChromaDB; a FastAPI RAG answers across all of them with citations.',
+    nodes: [
+      { id: 'urls', label: 'URLs', col: 0 },
+      { id: 'n8n', label: 'n8n webhook', sub: 'or direct backend', col: 1 },
+      { id: 'emb', label: 'Scrape · chunk · embed', sub: 'Ollama, local', col: 2 },
+      { id: 'chroma', label: 'ChromaDB', col: 3 },
+      { id: 'rag', label: 'RAG on FastAPI', sub: 'Groq → Ollama', col: 4 },
+      { id: 'ans', label: 'Cited answer', sub: 'SQLite · PDF export', col: 5 },
+    ],
+    edges: [
+      { from: 'urls', to: 'n8n' }, { from: 'n8n', to: 'emb' }, { from: 'emb', to: 'chroma' }, { from: 'chroma', to: 'rag' }, { from: 'rag', to: 'ans' },
+    ],
+    decisions: [
+      { what: 'n8n webhook ingestion, with a direct backend fallback' },
+      { what: 'Embeddings made locally with Ollama' },
+      { what: 'Answers from Groq, failing over to local Ollama' },
+      { what: 'Chat sessions kept in SQLite; the full Q&A exports to PDF' },
+      { what: 'React or Streamlit front ends, run with Docker Compose' },
+    ],
+    measured: [],
+  },
+  voice: {
+    path: 'Silero VAD cuts speech at pauses; Parakeet or faster-whisper transcribes each sentence on the CPU, and the text is typed into the focused window.',
+    nodes: [
+      { id: 'mic', label: 'Microphone', sub: 'hotkey, push-to-talk', col: 0 },
+      { id: 'vad', label: 'Silero VAD', sub: 'cuts at pauses', col: 1 },
+      { id: 'asr', label: 'Parakeet', sub: 'or faster-whisper, CPU', col: 2 },
+      { id: 'clean', label: 'Cleanup', sub: 'local Ollama, optional', col: 3 },
+      { id: 'type', label: 'Focused window', sub: 'Wayland · X11', col: 4 },
+    ],
+    edges: [
+      { from: 'mic', to: 'vad' }, { from: 'vad', to: 'asr', label: 'whole sentence' }, { from: 'asr', to: 'clean' }, { from: 'clean', to: 'type' },
+    ],
+    decisions: [
+      { what: 'Offline and on the CPU', why: 'Nothing leaves the machine.' },
+      { what: 'Silero VAD cuts speech at pauses', why: 'So each sentence is transcribed whole.' },
+      { what: 'NVIDIA Parakeet for English, faster-whisper for about 100 languages' },
+      { what: 'Types through a virtual keyboard or the desktop portal, on Wayland and X11' },
+      { what: 'Voice commands, a personal vocabulary and optional cleanup by a local model' },
+    ],
+    measured: ['A built-in benchmark measures word error rate, speed and memory.', 'Parakeet: 2.9% word error rate on a laptop CPU, faster than real time.', '58 tests and CI.'],
+  },
+  quickbite: {
+    path: 'The page walks from headline numbers in Snowflake down to one zone and one release; support chats are classified and summarised once, in SQL, by Cortex AI.',
+    nodes: [
+      { id: 'data', label: 'Snowflake', sub: 'food-delivery data', col: 0 },
+      { id: 'agg', label: 'Aggregation', sub: 'pushed to the warehouse', col: 1 },
+      { id: 'head', label: 'Headline', sub: 'refunds +40%', col: 2 },
+      { id: 'cause', label: 'Root cause', sub: 'one zone, one release: 78%', col: 3 },
+      { id: 'chats', label: 'Support chats', col: 1, row: 1.4 },
+      { id: 'cortex', label: 'Cortex AI', sub: 'AI_CLASSIFY · AI_SUMMARIZE_AGG', col: 2, row: 1.4 },
+      { id: 'page', label: 'Streamlit page', sub: 'cached', col: 4 },
+    ],
+    edges: [
+      { from: 'data', to: 'agg' }, { from: 'agg', to: 'head' }, { from: 'head', to: 'cause' }, { from: 'cause', to: 'page' },
+      { from: 'data', to: 'chats', dashed: true }, { from: 'chats', to: 'cortex', label: 'one batch' }, { from: 'cortex', to: 'cause', label: 'backs it' },
+    ],
+    decisions: [
+      { what: 'Walk from the headline numbers down to the cause' },
+      { what: 'Test, and rule out, a launch that happened the same week' },
+      { what: 'Support chats classified and summarised in SQL by Cortex AI, run once as a batch', why: 'So the page never re-runs a model.' },
+      { what: 'Aggregation pushed down to the warehouse, queries parameterised, results cached' },
+    ],
+    measured: ['One rider-assignment release, in a single Bengaluru zone, explains 78% of the increase.'],
+  },
+};

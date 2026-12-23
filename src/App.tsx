@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { PROFILE, TEES } from './data';
 import { reducedMotion, useRevealAll } from './hooks';
 import { Corpus } from './components/Corpus';
@@ -8,6 +8,10 @@ import { Hero } from './components/Hero';
 import { Loader } from './components/Loader';
 import { Nav } from './components/Nav';
 import { Palette } from './components/Palette';
+import { useStudy } from './route';
+
+// Case studies load when the first one opens.
+const CaseStudy = lazy(() => import('./components/Study').then((m) => ({ default: m.CaseStudy })));
 
 const seenIntro = () => {
   try { return sessionStorage.getItem('vkr-intro') === '1'; } catch { return false; }
@@ -22,6 +26,7 @@ export default function App() {
   const [toast, setToast] = useState('');
   const toastTimer = useRef(0);
   const bar = useRef<HTMLDivElement>(null);
+  const study = useStudy();
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -110,6 +115,7 @@ export default function App() {
       </main>
       <Footer onPalette={() => setPalette(true)} tee={tee} />
 
+      {study && <Suspense fallback={null}><CaseStudy id={study} /></Suspense>}
       <Palette open={palette} onClose={() => setPalette(false)} onCopy={copyEmail} onTheme={toggleTheme} onTee={dye} />
       <div className={`toast${toast ? ' show' : ''}`} role="status" aria-live="polite">
         <span className="dot" aria-hidden="true" />{toast}
