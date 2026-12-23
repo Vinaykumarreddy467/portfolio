@@ -185,6 +185,9 @@ export const PROJECTS: Project[] = [
   },
 ];
 
+/** The three projects the recruiters' one-minute view leads with. TODO(vinay): confirm the pick. */
+export const FEATURED = ['context-layer', 'kbms', 'travel'];
+
 export type ArchiveItem = { name: string; what: string; stack: string; kind: 'AI' | 'Java' | 'Web' | 'ML'; url: string; live?: string };
 
 export const ARCHIVE: ArchiveItem[] = [

@@ -6,9 +6,9 @@ import { useClock } from '../hooks';
 // One per guided question below the hero; each anchors a scroll step.
 export const SECTIONS = CHAPTERS.map((c) => ({ id: `q-${c.id}`, label: c.nav }));
 
-type Props = { theme: string; onTheme: () => void; onPalette: () => void };
+type Props = { theme: string; onTheme: () => void; onPalette: () => void; onRecruiter: () => void };
 
-export function Nav({ theme, onTheme, onPalette }: Props) {
+export function Nav({ theme, onTheme, onPalette, onRecruiter }: Props) {
   const time = useClock(PROFILE.timezone);
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -64,6 +64,7 @@ export function Nav({ theme, onTheme, onPalette }: Props) {
           </nav>
 
           <div className="nav-tools">
+            <button className="icon-btn r-btn" onClick={onRecruiter}><span className="r-long">Hiring? </span>1-min view</button>
             <span className="clock" aria-label={`Local time in Bengaluru ${time}`}>BLR <b>{time}</b> IST</span>
             <button className="icon-btn k-btn" onClick={onPalette} aria-label={`Open command menu, ${isMac ? '⌘' : 'Ctrl'} K`}>
               <span className="kbd">{isMac ? '⌘' : 'Ctrl'} K</span>
@@ -90,6 +91,7 @@ export function Nav({ theme, onTheme, onPalette }: Props) {
             </a>
           ))}
         </nav>
+        <button className="btn solid m-recruit" onClick={() => { setOpen(false); onRecruiter(); }} tabIndex={open ? 0 : -1}>Hiring? The one-minute view</button>
         <div className="mono mute">{PROFILE.location} · {time} IST</div>
       </div>
     </>

@@ -39,3 +39,36 @@ export function useStudy() {
   }, []);
   return id;
 }
+
+// The one-minute view for recruiters lives at ?for=recruiter.
+const isRecruiter = () => new URLSearchParams(location.search).get('for') === 'recruiter';
+
+export function openRecruiter() {
+  if (isRecruiter()) return;
+  const q = new URLSearchParams(location.search);
+  q.set('for', 'recruiter');
+  history.pushState({ recruiter: true }, '', `${location.pathname}?${q}`);
+  ping();
+}
+
+export function closeRecruiter() {
+  if ((history.state as { recruiter?: boolean } | null)?.recruiter) return history.back();
+  const q = new URLSearchParams(location.search);
+  q.delete('for');
+  history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash);
+  ping();
+}
+
+export function useRecruiter() {
+  const [on, setOn] = useState(isRecruiter);
+  useEffect(() => {
+    const f = () => setOn(isRecruiter());
+    addEventListener('popstate', f);
+    addEventListener('vkr-route', f);
+    return () => { removeEventListener('popstate', f); removeEventListener('vkr-route', f); };
+  }, []);
+  return on;
+}
+
+/** True when the page was opened straight into the recruiter view: the intro is skipped. */
+export const startsInRecruiter = isRecruiter;
