@@ -1,8 +1,8 @@
 // Grades the search against GOLDEN. Runs in the tests (which fail if a score drops) and live in
 // the page, in the visitor's own browser.
 
-import { search } from './corpus';
-import { GOLDEN } from './golden';
+import { search } from './corpus.js';
+import { GOLDEN } from './golden.js';
 
 export const K = 6;
 
