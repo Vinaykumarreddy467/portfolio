@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROJECTS } from './data';
+import { JOURNEY, PROJECTS } from './data';
 import { headFor, pages } from './publish';
 
 // every share image a page points at, as shipped in public/
@@ -19,5 +19,12 @@ describe('published pages', () => {
     expect(out).toContain('og:image" content="https://vinaykumarreddyportfolio.vercel.app/img/og/redis.jpg"');
     expect(out).toContain('"@type":"SoftwareSourceCode"');
     expect(out).toContain('canonical" href="https://vinaykumarreddyportfolio.vercel.app/p/redis"');
+  });
+
+  it('gives the job title he holds at the employer it names', () => {
+    const person = pages()[0].jsonLd[0] as { jobTitle: string; worksFor: { name: string } };
+    const head = JOURNEY.find((j) => j.head)!;
+    expect(person.worksFor.name).toBe(head.org);
+    expect(person.jobTitle).toBe(head.role);
   });
 });

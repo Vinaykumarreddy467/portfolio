@@ -2,6 +2,7 @@
 // sources. Read-only, built from the same corpus as the page, and the phone number is never in it.
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { CfWorkerJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/cfworker';
 import { z } from 'zod';
 import { CHUNKS, search, type Chunk } from './corpus';
 import { runEvals, K } from './evals';
@@ -37,6 +38,8 @@ export function createServer() {
   const server = new McpServer(
     { name: 'vinay-kumar-reddy-portfolio', version: '1.0.0' },
     {
+      // the default validator (Ajv) compiles code at runtime, which the edge runtime forbids
+      jsonSchemaValidator: new CfWorkerJsonSchemaValidator(),
       instructions: `Facts about ${PROFILE.name}, a ${PROFILE.role} in ${PROFILE.location}, from his portfolio. Every result carries a source link; cite it. If a tool returns nothing, say the portfolio does not cover it rather than guessing.`,
     },
   );

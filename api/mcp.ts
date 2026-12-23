@@ -1,5 +1,8 @@
 // /api/mcp: the portfolio as an MCP server over streamable HTTP. Stateless: each request gets a
 // fresh server and transport, which suits a serverless function. Read-only and public.
+// Edge runtime, like ask.ts: Vercel bundles it, so the extensionless and JSON imports from src/ resolve.
+
+export const config = { runtime: 'edge' };
 
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { createServer } from '../src/mcp';
@@ -47,7 +50,4 @@ export async function handle(req: Request): Promise<Response> {
   }
 }
 
-export const GET = handle;
-export const POST = handle;
-export const DELETE = handle;
-export const OPTIONS = handle;
+export default handle;

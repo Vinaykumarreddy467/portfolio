@@ -31,4 +31,18 @@ describe('job-description matcher', () => {
     expect(m.gap).toBeGreaterThanOrEqual(m.rows.length - 1);
     expect(m.strong).toBe(0);
   });
+
+  it('never calls a requirement strong on a minority of its words', () => {
+    const m = matchJD('- Kubernetes, Kafka, AWS, Terraform, Python, Java and React');
+    expect(m.rows[0].grade).not.toBe('strong');
+  });
+
+  it('does not vouch for years of experience or for leading a team', () => {
+    const m = matchJD('- 8+ years of production experience with Python\n- Led a team of 10 engineers building LLM products');
+    const [years, lead] = m.rows;
+    expect(years.grade).not.toBe('strong');
+    expect(years.note).toMatch(/8\+ years/);
+    expect(lead.grade).toBe('gap');
+    expect(lead.note).toMatch(/Leading/);
+  });
 });

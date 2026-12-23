@@ -4,6 +4,7 @@ import { FEATURED, JOURNEY, PROFILE, PROJECTS, PROOF, STACK, asset } from '../da
 import { GENAI_JD } from '../fixtures/jds';
 import { matchJD, type Grade } from '../match';
 import { closeRecruiter, openStudy } from '../route';
+import { useDialog } from '../hooks';
 import { ArrowUpRight } from './ui';
 
 const LABEL: Record<Grade, string> = { strong: 'strong', partial: 'partial', gap: 'no match' };
@@ -51,7 +52,8 @@ function Matcher() {
                       <td>{r.req}</td>
                       <td>
                         {r.hits.length ? <span className="revs">{r.hits.map((c) => <Evidence key={c.id} c={c} />)}</span> : <span className="mono rnone">nothing here</span>}
-                        {r.grade !== 'strong' && !!r.missing.length && <small className="mono rmiss">not found: {r.missing.join(', ')}</small>}
+                        {r.grade !== 'strong' && !!r.missing.length && !r.note && <small className="mono rmiss">not found: {r.missing.join(', ')}</small>}
+                        {r.note && <small className="mono rmiss">{r.note}</small>}
                       </td>
                       <td><span className={`rgrade mono g-${r.grade}`}>{LABEL[r.grade]}</span></td>
                     </tr>
@@ -72,26 +74,23 @@ export function Recruiter({ onCopy }: { onCopy: () => void }) {
   const featured = FEATURED.map((id) => PROJECTS.find((p) => p.id === id)!).filter(Boolean);
   const roles = JOURNEY.filter((j) => j.from).slice(0, 4);
 
+  const root = useRef<HTMLDivElement>(null);
+  useDialog(root, closeRecruiter);
   useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
     close.current?.focus();
     document.body.style.overflow = 'hidden';
     document.documentElement.dataset.print = 'recruiter';
     const t = document.title;
     document.title = `${PROFILE.short} · one-minute view`;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('.study') && closeRecruiter();
-    addEventListener('keydown', onKey);
     return () => {
-      removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
       delete document.documentElement.dataset.print;
       document.title = t;
-      prev?.focus?.();
     };
   }, []);
 
   return (
-    <div className="recruit" role="dialog" aria-modal="true" aria-labelledby="recruit-t">
+    <div className="recruit" ref={root} role="dialog" aria-modal="true" aria-labelledby="recruit-t">
       <div className="recruit-in">
         <header className="recruit-bar mono">
           <span>one-minute view</span>
