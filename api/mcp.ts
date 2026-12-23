@@ -1,11 +1,11 @@
 // /api/mcp: the portfolio as an MCP server over streamable HTTP. Stateless: each request gets a
 // fresh server and transport, which suits a serverless function. Read-only and public.
-// Edge runtime, like ask.ts: Vercel bundles it, so the extensionless and JSON imports from src/ resolve.
-
-export const config = { runtime: 'edge' };
+// Node runtime. Vercel runs Node functions as plain ES modules, unbundled, so every relative import
+// on the way from here (src/mcp, corpus, evals, data) names its .js file, and JSON is imported with
+// `with { type: 'json' }`. scripts/functions-check.mjs runs Vercel's own build output to keep it so.
 
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
-import { createServer } from '../src/mcp';
+import { createServer } from '../src/mcp.js';
 
 // Best-effort limit per instance: 60 requests a minute per address.
 const seen = new Map<string, number[]>();
@@ -50,4 +50,7 @@ export async function handle(req: Request): Promise<Response> {
   }
 }
 
-export default handle;
+export const GET = handle;
+export const POST = handle;
+export const DELETE = handle;
+export const OPTIONS = handle;

@@ -3,8 +3,8 @@
 // character-trigram vectors, fused with RRF) and runs in the browser. Answers to the guided questions
 // are written by hand from the same facts. Free questions get retrieval here; ask.ts adds a model on top.
 
-import { ARCHIVE, JOURNEY, LIVE, LOOP, METRICS, PROFILE, PROJECTS, PROOF, STACK } from './data';
-import { dayName } from './github';
+import { ARCHIVE, JOURNEY, LIVE, LOOP, METRICS, PROFILE, PROJECTS, PROOF, STACK } from './data.js';
+import { dayName } from './github.js';
 
 export type Kind = 'profile' | 'metric' | 'contact' | 'project' | 'side' | 'method' | 'role' | 'tool' | 'win' | 'cert' | 'room' | 'writing' | 'group';
 

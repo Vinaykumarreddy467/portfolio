@@ -1,7 +1,7 @@
 // Single source of truth for every fact on the page.
 // Every claim on the site footnotes back to an entry in SOURCES.
 
-import live from './live.json';
+import live from './live.json' with { type: 'json' };
 import type { Live } from './github';
 
 const GH = 'https://github.com/Vinaykumarreddy467';
